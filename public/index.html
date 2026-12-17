@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>SkillSphere</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+  <style>
+    .ss-fab{position:fixed;right:24px;bottom:24px;z-index:9000;display:inline-flex;align-items:center;gap:12px;padding:15px 22px 15px 18px;border-radius:40px;background:#0c1218;color:#f4f7fa;font:600 14px 'DM Sans',system-ui,sans-serif;text-decoration:none;border:1px solid rgba(98,234,255,.4);box-shadow:0 18px 50px rgba(0,0,0,.4);overflow:hidden;transition:transform .35s cubic-bezier(.2,.8,.2,1),border-color .3s,box-shadow .3s}
+    .ss-fab::before{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 30%,rgba(98,234,255,.35) 50%,transparent 70%);transform:translateX(-120%);transition:transform .8s cubic-bezier(.2,.8,.2,1)}
+    .ss-fab:hover{border-color:#62eaff;box-shadow:0 18px 60px rgba(98,234,255,.25)}
+    .ss-fab:hover::before{transform:translateX(120%)}
+    .ss-fab .ss-dot{width:9px;height:9px;border-radius:50%;background:#62eaff;box-shadow:0 0 0 0 rgba(98,234,255,.6);animation:ssPulse 2s infinite;flex:none}
+    .ss-fab .ss-ar{display:inline-block;transition:transform .4s cubic-bezier(.2,.8,.2,1)}
+    .ss-fab:hover .ss-ar{transform:translate(4px,-4px)}
+    @keyframes ssPulse{70%{box-shadow:0 0 0 12px rgba(98,234,255,0)}100%{box-shadow:0 0 0 0 rgba(98,234,255,0)}}
+    .ss-curtain{position:fixed;inset:0;z-index:99999;background:#080b10;display:grid;place-items:center;clip-path:inset(100% 0 0 0);transition:clip-path .7s cubic-bezier(.7,0,.2,1)}
+    .ss-curtain.on{clip-path:inset(0)}
+    .ss-curtain b{font:700 clamp(28px,6vw,64px) 'Space Grotesk',system-ui,sans-serif;letter-spacing:-.04em;color:#f4f7fa;opacity:0;transform:translateY(20px);transition:.5s .25s}
+    .ss-curtain b i{font-style:normal;color:#62eaff}
+    .ss-curtain.on b{opacity:1;transform:none}
+    .ss-toast{position:fixed;left:50%;bottom:90px;translate:-50% 0;z-index:99998;padding:12px 20px;border-radius:30px;background:#1b2530;color:#fff;font:13px system-ui,sans-serif}
+  </style>
+</head>
+<body>
+  <div id="app"></div>
+  <dialog id="dlg"></dialog>
+  <script src="app.js"></script>
+  <script>
+(() => {
+  /* ===== PENGATURAN — sesuaikan dengan aplikasi Anda ===== */
+  const CFG = {
+    portfolioPath: '/portfolio.html',                          // nama file halaman portofolio
+    meEndpoint:    '/api/me',                                  // endpoint yang mengembalikan user yang login
+    tokenKeys:     ['token', 'accessToken', 'skillsphere_token', 'jwt'], // kemungkinan nama key token di localStorage
+    label:         'Lihat Portofolio'
+  };
+  /* ======================================================= */
+
+  const getToken = () => {
+    for (const k of CFG.tokenKeys) { const v = localStorage.getItem(k); if (v) return v.replace(/^Bearer\s+/i, ''); }
+    return '';
+  };
+  const jwtUser = t => {
+    try {
+      let b = t.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
+      b = b.padEnd(b.length + (4 - b.length % 4) % 4, '=');
+      const p = JSON.parse(atob(b));
+      return p.username || (p.user && p.user.username) || null;
+    } catch { return null; }
+  };
+
+  let pending = null;
+  // hasil: string = username mahasiswa · false = bukan mahasiswa / belum login · null = gagal memuat
+  function resolveUser() {
+    const token = getToken();
+    if (!token) return Promise.resolve(false);
+    const tag = token.slice(-16);
+    try {
+      const c = JSON.parse(sessionStorage.getItem('ss_me2') || 'null');
+      if (c && c.t === tag) return Promise.resolve(c.u || false);
+    } catch {}
+    return pending || (pending = fetch(CFG.meEndpoint, { headers: { Authorization: 'Bearer ' + token } })
+      .then(r => r.ok ? r.json() : Promise.reject())
+      .then(d => {
+        const u = d.role === 'user' ? (d.username || null) : null;
+        sessionStorage.setItem('ss_me2', JSON.stringify({ t: tag, u }));
+        return u || false;
+      })
+      .catch(() => null)
+      .finally(() => { pending = null; }));
+  }
+
+  const urlFor = u => `${CFG.portfolioPath}?user=${encodeURIComponent(u)}&from=app`;
+
+  function toast(msg) {
+    const t = document.createElement('div'); t.className = 'ss-toast'; t.textContent = msg;
+    document.body.appendChild(t); setTimeout(() => t.remove(), 2600);
+  }
+  function go(url) {
+    const c = document.createElement('div');
+    c.className = 'ss-curtain'; c.innerHTML = '<b>SKILL<i>SPHERE.</i></b>';
+    document.body.appendChild(c);
+    requestAnimationFrame(() => requestAnimationFrame(() => c.classList.add('on')));
+    setTimeout(() => { location.href = url; }, 720);
+  }
+  // tombol Back di browser: buang tirai yang tersisa
+  addEventListener('pageshow', e => { if (e.persisted) document.querySelectorAll('.ss-curtain').forEach(x => x.remove()); });
+
+  function makeFab() {
+    const a = document.createElement('a');
+    a.className = 'ss-fab'; a.href = '#';
+    a.innerHTML = `<span class="ss-dot"></span><span>${CFG.label}</span><span class="ss-ar">↗</span>`;
+    document.body.appendChild(a);
+    // efek magnet mengikuti kursor
+    a.addEventListener('pointermove', e => {
+      const r = a.getBoundingClientRect();
+      a.style.transform = `translate(${(e.clientX - r.left - r.width / 2) * .18}px,${(e.clientY - r.top - r.height / 2) * .25}px)`;
+    });
+    a.addEventListener('pointerleave', () => { a.style.transform = ''; });
+    return a;
+  }
+
+  function wireLink(el, u0) {
+    if (u0) el.href = urlFor(u0);
+
+    // pemanasan: browser memuat halaman & server menyiapkan data sebelum diklik
+    el.addEventListener('pointerenter', async () => {
+      const u = await resolveUser(); if (!u) return;
+      const l = document.createElement('link'); l.rel = 'prefetch'; l.href = CFG.portfolioPath; document.head.appendChild(l);
+      fetch('/api/portfolio/' + encodeURIComponent(u)).catch(() => {});
+    }, { once: true });
+
+    el.addEventListener('click', async e => {
+      if (e.metaKey || e.ctrlKey || e.shiftKey || e.button === 1) return;
+      e.preventDefault();
+      const u = await resolveUser();
+      if (!u) return toast('Portofolio belum bisa dibuka, coba lagi.');
+      go(urlFor(u));
+    });
+  }
+
+  function init() {
+    if (!getToken()) return;
+    resolveUser().then(u => {
+      const existing = [...document.querySelectorAll('[data-portfolio-link]')];
+      if (u === false) {                                   // admin / mentor
+        existing.forEach(e => { e.hidden = true; e.style.display = 'none'; });
+        return;
+      }
+      (existing.length ? existing : [makeFab()]).forEach(el => wireLink(el, u));
+    });
+  }
+  document.readyState === 'loading' ? addEventListener('DOMContentLoaded', init) : init();
+  
+})();
+</script>
+</body>
+</html>
