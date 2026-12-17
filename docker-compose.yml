@@ -20,7 +20,7 @@ services:
       retries: 10
 
   web:
-    build: .
+    image: aisyah20081811/skillsphere:1.0
     container_name: skillsphere-web
     restart: unless-stopped
     depends_on:
