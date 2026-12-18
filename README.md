@@ -35,7 +35,7 @@ SkillSphere adalah aplikasi web untuk membantu pengguna mengembangkan keterampil
 3. Jalankan aplikasi:
 
    ```bash
-   docker compose up --build -d
+   docker compose up -d
    ```
 
 4. Buka aplikasi melalui browser:
