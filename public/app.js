@@ -50,8 +50,7 @@ function logout() {
 
 // ================= Menu per peran =================
 const NAV = {
-  user: [['dashboard', 'Beranda'],  ['career', 'Target Karier'], ['learning', 'Jalur Belajar'], ['skills', 'Kompetensi'], ['projects', 'Proyek'],
-        ['Portfolio', 'Portofolio'], ['certificates', 'Sertifikat'], ['goals', 'Target'], ['notifs', 'Notifikasi'], ['profile', 'Profil']],
+  user: [['dashboard', 'Beranda'],  ['career', 'Target Karier'], ['learning', 'Jalur Belajar'], ['skills', 'Kompetensi'], ['projects', 'Proyek'], ['certificates', 'Sertifikat'], ['goals', 'Target'], ['notifs', 'Notifikasi'], ['profile', 'Profil']],
   mentor: [['review', 'Validasi'], ['profile', 'Profil']],
   admin: [['stats', 'Statistik'], ['users', 'Pengguna'], ['data', 'Kompetensi'],
           ['review', 'Validasi'], ['log', 'Aktivitas'], ['announce', 'Pengumuman'], ['profile', 'Profil']]
@@ -264,10 +263,10 @@ async function renderList(kind) {
       <input placeholder="Cari…" aria-label="Cari" oninput="FILT.q=this.value; drawList('${kind}')">
       ${skillFilters}
     </div>
-    <div id="lst"></div>`;
+  <div id="lst"></div>`;
 }
 
-// Daftarkan halaman ke kerangka dari tahap 3
+// Daftarkan halaman ke kerangka
 for (const kind of Object.keys(CFG)) VIEWS[kind] = () => renderList(kind);
 
 // ================= Dasbor + grafik radar =================
@@ -795,7 +794,7 @@ VIEWS.profile = async () => {
 // ================= Portofolio publik (?u=username) =================
 async function publicView(username) {
   try {
-    const r = await fetch('/api/public/' + encodeURIComponent(username));
+    const r = await fetch('/api/portfolio/' + encodeURIComponent(username));
     const d = await r.json();
     if (!r.ok) throw new Error(d.error);
     document.title = d.user.full_name + ' | SkillSphere';
